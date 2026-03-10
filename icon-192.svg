@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <rect width="192" height="192" rx="32" fill="#0f172a"/>
+  <path d="M40 140 L65 90 L90 110 L115 60 L140 80 L152 52" stroke="#10b981" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="152" cy="52" r="6" fill="#10b981"/>
+  <text x="96" y="170" text-anchor="middle" fill="#e2e8f0" font-family="Arial,sans-serif" font-size="22" font-weight="bold">YATIRIM</text>
+</svg>

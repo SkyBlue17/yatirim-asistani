@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html lang="tr" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Yatırım Asistanı Pro</title>
+
+    <!-- PWA -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Yatırım">
+    <link rel="apple-touch-icon" href="/icon-192.svg">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dark: { 900: '#0b1120', 800: '#131c31', 700: '#1a2542', 600: '#243056' },
+                        accent: { blue: '#3b82f6', green: '#10b981', red: '#ef4444', orange: '#f59e0b', purple: '#8b5cf6' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        * { font-family: 'Inter', sans-serif; }
+        body { background: #0b1120; }
+        .glass { background: rgba(19,28,49,0.8); backdrop-filter: blur(12px); border: 1px solid rgba(59,130,246,0.1); }
+        .glass-card { background: linear-gradient(135deg, rgba(19,28,49,0.9), rgba(26,37,66,0.7)); backdrop-filter: blur(12px); border: 1px solid rgba(59,130,246,0.15); }
+        .gradient-text { background: linear-gradient(135deg, #3b82f6, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .gradient-border { border-image: linear-gradient(135deg, #3b82f6, #8b5cf6) 1; }
+        .tab-active { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; }
+        .glow-blue { box-shadow: 0 0 20px rgba(59,130,246,0.3); }
+        .glow-green { box-shadow: 0 0 20px rgba(16,185,129,0.3); }
+        .glow-red { box-shadow: 0 0 20px rgba(239,68,68,0.3); }
+        .signal-buy { background: linear-gradient(135deg, #059669, #10b981); animation: pulse-green 2s infinite; }
+        .signal-sell { background: linear-gradient(135deg, #dc2626, #ef4444); animation: pulse-red 2s infinite; }
+        .signal-hold { background: linear-gradient(135deg, #d97706, #f59e0b); animation: pulse-orange 2s infinite; }
+        @keyframes pulse-green { 0%,100% { box-shadow: 0 0 10px rgba(16,185,129,0.4); } 50% { box-shadow: 0 0 25px rgba(16,185,129,0.7); } }
+        @keyframes pulse-red { 0%,100% { box-shadow: 0 0 10px rgba(239,68,68,0.4); } 50% { box-shadow: 0 0 25px rgba(239,68,68,0.7); } }
+        @keyframes pulse-orange { 0%,100% { box-shadow: 0 0 10px rgba(245,158,11,0.4); } 50% { box-shadow: 0 0 25px rgba(245,158,11,0.7); } }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform: translateY(0); } }
+        input, select { background: #1a2542 !important; border: 1px solid rgba(59,130,246,0.2) !important; color: white !important; }
+        input:focus, select:focus { border-color: #3b82f6 !important; outline: none; box-shadow: 0 0 0 2px rgba(59,130,246,0.2); }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0b1120; }
+        ::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 3px; }
+        .chart-container { position: relative; width: 100%; }
+        .toast { position: fixed; bottom: 24px; right: 24px; padding: 14px 24px; border-radius: 12px; z-index: 9999; color: white; font-size: 14px; font-weight: 500; animation: slideUp 0.3s ease-out; max-width: 380px; }
+        .toast-success { background: linear-gradient(135deg, #059669, #10b981); }
+        .toast-warning { background: linear-gradient(135deg, #d97706, #f59e0b); }
+        .toast-error { background: linear-gradient(135deg, #dc2626, #ef4444); }
+        .toast-info { background: linear-gradient(135deg, #2563eb, #3b82f6); }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .live-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; padding: 2px 8px; border-radius: 9999px; }
+        .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; animation: livePulse 1.5s infinite; }
+        @keyframes livePulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+    </style>
+</head>
+<body class="text-gray-200 min-h-screen">
+
+    <!-- Header -->
+    <header class="glass sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                        <i class="fas fa-chart-line text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold gradient-text">Yatırım Asistanı</h1>
+                        <p class="text-xs text-gray-500">Akıllı Portföy & Analiz</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="text-right hidden sm:block">
+                        <p class="text-sm text-gray-400" id="currentDate"></p>
+                        <p class="text-xs text-gray-500" id="currentTime"></p>
+                    </div>
+                    <button onclick="toggleApiModal()" class="w-9 h-9 rounded-lg bg-dark-700 hover:bg-dark-600 flex items-center justify-center transition-colors" title="API Ayarları">
+                        <i class="fas fa-cog text-gray-400" id="apiGearIcon"></i>
+                    </button>
+                </div>
+            </div>
+            <!-- Navigation Tabs -->
+            <nav class="flex gap-2 mt-3 overflow-x-auto pb-1" id="mainNav">
+                <button onclick="switchTab('portfolio')" class="tab-btn tab-active px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all" data-tab="portfolio">
+                    <i class="fas fa-wallet mr-1"></i> Portföy
+                </button>
+                <button onclick="switchTab('analysis')" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all text-gray-400 hover:text-white hover:bg-dark-700" data-tab="analysis">
+                    <i class="fas fa-chart-bar mr-1"></i> Teknik Analiz
+                </button>
+                <button onclick="switchTab('signals')" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all text-gray-400 hover:text-white hover:bg-dark-700" data-tab="signals">
+                    <i class="fas fa-bullseye mr-1"></i> Al/Sat Noktaları
+                </button>
+                <button onclick="switchTab('retirement')" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all text-gray-400 hover:text-white hover:bg-dark-700" data-tab="retirement">
+                    <i class="fas fa-piggy-bank mr-1"></i> Emeklilik
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6">
+
+        <!-- ==================== PORTFÖY SEKMESİ ==================== -->
+        <section id="tab-portfolio" class="tab-content fade-in">
+            <!-- Canlı Veri Durum Barı -->
+            <div id="liveStatusBar" class="glass-card rounded-2xl p-3 mb-4 flex items-center justify-between flex-wrap gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="live-dot"></span>
+                    <span class="text-sm text-gray-300" id="refreshIntervalLabel">Başlatılıyor...</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span id="lastUpdateTime" class="text-xs text-gray-500">Henüz güncellenmedi</span>
+                    <span id="nextUpdateTime" class="text-xs text-gray-600"></span>
+                </div>
+            </div>
+            <!-- Özet Kartları -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-gray-400 text-sm">Toplam Değer</span>
+                        <div class="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
+                            <i class="fas fa-coins text-blue-400 text-sm"></i>
+                        </div>
+                    </div>
+                    <p class="text-2xl font-bold text-white" id="totalValue">₺0</p>
+                    <p class="text-xs text-gray-500 mt-1">Portföy toplam değeri</p>
+                </div>
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-gray-400 text-sm">Toplam Maliyet</span>
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center">
+                            <i class="fas fa-receipt text-purple-400 text-sm"></i>
+                        </div>
+                    </div>
+                    <p class="text-2xl font-bold text-white" id="totalCost">₺0</p>
+                    <p class="text-xs text-gray-500 mt-1">Toplam yatırım maliyeti</p>
+                </div>
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-gray-400 text-sm">Kar / Zarar</span>
+                        <div class="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center">
+                            <i class="fas fa-chart-line text-green-400 text-sm"></i>
+                        </div>
+                    </div>
+                    <p class="text-2xl font-bold" id="totalPnL">₺0</p>
+                    <p class="text-xs mt-1" id="totalPnLPct">%0</p>
+                </div>
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-gray-400 text-sm">Varlık Sayısı</span>
+                        <div class="w-8 h-8 rounded-lg bg-orange-500/20 flex items-center justify-center">
+                            <i class="fas fa-layer-group text-orange-400 text-sm"></i>
+                        </div>
+                    </div>
+                    <p class="text-2xl font-bold text-white" id="assetCount">0</p>
+                    <p class="text-xs text-gray-500 mt-1">Farklı yatırım aracı</p>
+                </div>
+            </div>
+
+            <!-- Portföy Ekleme Formu -->
+            <div class="glass-card rounded-2xl p-6 mb-6">
+                <h2 class="text-lg font-semibold mb-4"><i class="fas fa-plus-circle text-blue-400 mr-2"></i>Yeni Varlık Ekle</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <div>
+                        <label class="text-xs text-gray-400 mb-1 block">Piyasa</label>
+                        <select id="addMarket" class="w-full px-3 py-2.5 rounded-lg text-sm" onchange="updateSymbolPlaceholder()">
+                            <option value="BIST">BIST</option>
+                            <option value="NYSE">NYSE</option>
+                            <option value="NASDAQ">NASDAQ</option>
+                            <option value="EMTIA">Altın/Emtia</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400 mb-1 block">Sembol</label>
+                        <input type="text" id="addSymbol" placeholder="THYAO" class="w-full px-3 py-2.5 rounded-lg text-sm uppercase">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400 mb-1 block">Adet</label>
+                        <input type="number" id="addQty" placeholder="100" min="0" step="any" class="w-full px-3 py-2.5 rounded-lg text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400 mb-1 block">Alış Fiyatı</label>
+                        <input type="number" id="addPrice" placeholder="54.20" min="0" step="any" class="w-full px-3 py-2.5 rounded-lg text-sm">
+                    </div>
+                    <div class="flex items-end">
+                        <button onclick="addAsset()" id="addAssetBtn" class="w-full py-2.5 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg text-sm font-medium transition-all">
+                            <i class="fas fa-plus mr-1"></i> Ekle
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Portföy Dağılımı Grafiği ve Tablo -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="glass-card rounded-2xl p-6 lg:col-span-2">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-lg font-semibold"><i class="fas fa-list text-blue-400 mr-2"></i>Portföy Detayları</h2>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="text-gray-400 border-b border-gray-700">
+                                    <th class="text-left py-3 px-2">Sembol</th>
+                                    <th class="text-left py-3 px-2">Piyasa</th>
+                                    <th class="text-right py-3 px-2">Adet</th>
+                                    <th class="text-right py-3 px-2">Alış</th>
+                                    <th class="text-right py-3 px-2">Güncel</th>
+                                    <th class="text-right py-3 px-2">Değer</th>
+                                    <th class="text-right py-3 px-2">K/Z</th>
+                                    <th class="text-right py-3 px-2">K/Z %</th>
+                                    <th class="text-center py-3 px-2">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody id="portfolioTable"></tbody>
+                        </table>
+                        <div id="emptyPortfolio" class="text-center py-12 text-gray-500">
+                            <i class="fas fa-inbox text-4xl mb-3"></i>
+                            <p>Portföyünüz boş. Yukarıdan varlık ekleyerek başlayın.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass-card rounded-2xl p-6">
+                    <h2 class="text-lg font-semibold mb-4"><i class="fas fa-chart-pie text-purple-400 mr-2"></i>Dağılım</h2>
+                    <div class="chart-container" style="height:280px;">
+                        <canvas id="distributionChart"></canvas>
+                    </div>
+                    <div id="distributionLegend" class="mt-4 space-y-2"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TEKNİK ANALİZ SEKMESİ ==================== -->
+        <section id="tab-analysis" class="tab-content hidden fade-in">
+            <!-- Hisse Seçimi -->
+            <div class="glass-card rounded-2xl p-6 mb-6">
+                <h2 class="text-lg font-semibold mb-4"><i class="fas fa-search text-blue-400 mr-2"></i>Hisse Seçimi</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="text-xs text-gray-400 mb-1 block">Piyasa</label>
+                        <select id="taMarket" class="w-full px-3 py-2.5 rounded-lg text-sm" onchange="updateTASymbols()">
+                            <option value="BIST">BIST</option>
+                            <option value="US">NYSE / NASDAQ</option>
+                            <option value="EMTIA">Altın / Emtia</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400 mb-1 block">Sembol</label>
+                        <select id="taSymbol" class="w-full px-3 py-2.5 rounded-lg text-sm"></select>
+                    </div>
+                    <div class="flex items-end">
+                        <button onclick="runAnalysis()" class="w-full py-2.5 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg text-sm font-medium transition-all">
+                            <i class="fas fa-chart-bar mr-1"></i> Analiz Et
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sinyal Kartı -->
+            <div id="signalCard" class="hidden mb-6">
+                <div class="glass-card rounded-2xl p-6">
+                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold" id="taTitle">-</h2>
+                            <p class="text-gray-400 text-sm mt-1" id="taPrice">-</p>
+                            <span id="dataSourceBadge" class="hidden live-badge bg-dark-700/50 mt-2 text-gray-400"></span>
+                        </div>
+                        <div id="signalBadge" class="px-8 py-3 rounded-xl text-white font-bold text-xl">
+                            BEKLE
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+                        <div class="bg-dark-700/50 rounded-xl p-4">
+                            <p class="text-xs text-gray-400">RSI (14)</p>
+                            <p class="text-xl font-bold mt-1" id="taRSI">-</p>
+                            <p class="text-xs mt-1" id="taRSIDesc">-</p>
+                        </div>
+                        <div class="bg-dark-700/50 rounded-xl p-4">
+                            <p class="text-xs text-gray-400">MACD</p>
+                            <p class="text-xl font-bold mt-1" id="taMACD">-</p>
+                            <p class="text-xs mt-1" id="taMACDDesc">-</p>
+                        </div>
+                        <div class="bg-dark-700/50 rounded-xl p-4">
+                            <p class="text-xs text-gray-400">MA Trendi</p>
+                            <p class="text-xl font-bold mt-1" id="taMATrend">-</p>
+                            <p class="text-xs mt-1" id="taMADesc">-</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fiyat Grafiği -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <div class="glass-card rounded-2xl p-6">
+                    <h3 class="text-md font-semibold mb-3"><i class="fas fa-chart-area text-blue-400 mr-2"></i>Fiyat & Hareketli Ortalamalar</h3>
+                    <div class="chart-container" style="height:300px;">
+                        <canvas id="priceChart"></canvas>
+                    </div>
+                </div>
+                <div class="glass-card rounded-2xl p-6">
+                    <h3 class="text-md font-semibold mb-3"><i class="fas fa-wave-square text-green-400 mr-2"></i>RSI (14 Günlük)</h3>
+                    <div class="chart-container" style="height:300px;">
+                        <canvas id="rsiChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="glass-card rounded-2xl p-6 mb-6">
+                <h3 class="text-md font-semibold mb-3"><i class="fas fa-signal text-purple-400 mr-2"></i>MACD (12, 26, 9)</h3>
+                <div class="chart-container" style="height:250px;">
+                    <canvas id="macdChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Gösterge Açıklamaları -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center"><i class="fas fa-chart-line text-blue-400 text-sm"></i></div>
+                        <h4 class="font-semibold text-sm">Hareketli Ortalama (MA)</h4>
+                    </div>
+                    <p class="text-xs text-gray-400 leading-relaxed">Belirli bir dönemdeki kapanış fiyatlarının ortalamasıdır. <b class="text-blue-300">MA50</b> kısa vadeli, <b class="text-purple-300">MA200</b> uzun vadeli trendi gösterir. MA50, MA200'ün üzerine geçtiğinde <b class="text-green-400">"Altın Kesişim"</b> (AL sinyali), altına düştüğünde <b class="text-red-400">"Ölüm Kesişimi"</b> (SAT sinyali) oluşur.</p>
+                </div>
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center"><i class="fas fa-tachometer-alt text-green-400 text-sm"></i></div>
+                        <h4 class="font-semibold text-sm">RSI (Göreceli Güç Endeksi)</h4>
+                    </div>
+                    <p class="text-xs text-gray-400 leading-relaxed">0-100 arası bir değer alır. <b class="text-red-400">70 üzeri</b> "aşırı alım" bölgesidir, fiyat düşebilir (SAT sinyali). <b class="text-green-400">30 altı</b> "aşırı satım" bölgesidir, fiyat yükselebilir (AL sinyali). 30-70 arası nötr bölgedir.</p>
+                </div>
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center"><i class="fas fa-wave-square text-purple-400 text-sm"></i></div>
+                        <h4 class="font-semibold text-sm">MACD</h4>
+                    </div>
+                    <p class="text-xs text-gray-400 leading-relaxed">Kısa ve uzun vadeli üstel hareketli ortalamaların farkıdır. <b class="text-blue-300">MACD çizgisi</b> sinyal çizgisini yukarı kestiğinde <b class="text-green-400">AL</b>, aşağı kestiğinde <b class="text-red-400">SAT</b> sinyali oluşur. Histogram pozitifse yükseliş, negatifse düşüş momentumu gösterir.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== AL/SAT NOKTALARI SEKMESİ ==================== -->
+        <section id="tab-signals" class="tab-content hidden fade-in">
+            <div class="glass-card rounded-2xl p-6 mb-6">
+                <h2 class="text-lg font-semibold mb-4"><i class="fas fa-crosshairs text-blue-400 mr-2"></i>Alım-Satım Seviye Hesaplayıcı</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div>
+                        <label class="text-xs text-gray-400 mb-1 block">Sembol</label>
+                        <input type="text" id="sigSymbol" placeholder="THYAO" class="w-full px-3 py-2.5 rounded-lg text-sm uppercase">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400 mb-1 block">Son Kapanış</label>
+                        <input type="number" id="sigClose" placeholder="58.75" step="any" class="w-full px-3 py-2.5 rounded-lg text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400 mb-1 block">Günün En Yükseği</label>
+                        <input type="number" id="sigHigh" placeholder="60.20" step="any" class="w-full px-3 py-2.5 rounded-lg text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400 mb-1 block">Günün En Düşüğü</label>
+                        <input type="number" id="sigLow" placeholder="57.10" step="any" class="w-full px-3 py-2.5 rounded-lg text-sm">
+                    </div>
+                </div>
+                <button onclick="calculateLevels()" class="mt-4 px-6 py-2.5 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg text-sm font-medium transition-all">
+                    <i class="fas fa-calculator mr-1"></i> Seviyeleri Hesapla
+                </button>
+            </div>
+
+            <div id="levelsResult" class="hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <!-- Destek/Direnç Seviyeleri -->
+                    <div class="glass-card rounded-2xl p-6">
+                        <h3 class="text-md font-semibold mb-4"><i class="fas fa-layer-group text-orange-400 mr-2"></i>Destek & Direnç Seviyeleri</h3>
+                        <div class="space-y-3" id="levelsTable"></div>
+                    </div>
+                    <!-- Seviye Grafiği -->
+                    <div class="glass-card rounded-2xl p-6">
+                        <h3 class="text-md font-semibold mb-3"><i class="fas fa-chart-bar text-blue-400 mr-2"></i>Seviye Haritası</h3>
+                        <div class="chart-container" style="height:350px;">
+                            <canvas id="levelsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sinyal Açıklaması -->
+                <div class="glass-card rounded-2xl p-6">
+                    <h3 class="text-md font-semibold mb-4"><i class="fas fa-lightbulb text-yellow-400 mr-2"></i>Strateji Önerisi</h3>
+                    <div id="strategyAdvice" class="text-sm text-gray-300 leading-relaxed space-y-2"></div>
+                </div>
+            </div>
+
+            <div id="levelsEmpty" class="text-center py-16 text-gray-500">
+                <i class="fas fa-crosshairs text-5xl mb-4"></i>
+                <p class="text-lg">Destek ve direnç seviyelerini hesaplamak için<br>yukarıya fiyat bilgilerini girin.</p>
+            </div>
+        </section>
+
+        <!-- ==================== EMEKLİLİK PLANLAYICI SEKMESİ ==================== -->
+        <section id="tab-retirement" class="tab-content hidden fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                <div class="glass-card rounded-2xl p-6">
+                    <h2 class="text-lg font-semibold mb-4"><i class="fas fa-user-cog text-blue-400 mr-2"></i>Bilgileriniz</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-xs text-gray-400 mb-1 block">Mevcut Yaşınız</label>
+                            <input type="number" id="retAge" value="30" min="18" max="80" class="w-full px-3 py-2.5 rounded-lg text-sm">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400 mb-1 block">Hedef Emeklilik Yaşı</label>
+                            <input type="number" id="retTargetAge" value="55" min="30" max="80" class="w-full px-3 py-2.5 rounded-lg text-sm">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400 mb-1 block">Aylık Yatırım (₺)</label>
+                            <input type="number" id="retMonthly" value="5000" min="100" step="100" class="w-full px-3 py-2.5 rounded-lg text-sm">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400 mb-1 block">Hedef Aylık Pasif Gelir (₺)</label>
+                            <input type="number" id="retTarget" value="20000" min="1000" step="1000" class="w-full px-3 py-2.5 rounded-lg text-sm">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400 mb-1 block">Mevcut Birikim (₺)</label>
+                            <input type="number" id="retCurrent" value="0" min="0" step="1000" class="w-full px-3 py-2.5 rounded-lg text-sm">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400 mb-1 block">Beklenen Yıllık Getiri (%)</label>
+                            <input type="number" id="retReturn" value="12" min="1" max="50" step="0.5" class="w-full px-3 py-2.5 rounded-lg text-sm">
+                        </div>
+                        <button onclick="calculateRetirement()" class="w-full py-2.5 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg text-sm font-medium transition-all">
+                            <i class="fas fa-calculator mr-1"></i> Hesapla
+                        </button>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2">
+                    <div id="retResultEmpty" class="glass-card rounded-2xl p-6 h-full flex items-center justify-center text-center text-gray-500">
+                        <div>
+                            <i class="fas fa-piggy-bank text-5xl mb-4"></i>
+                            <p class="text-lg">Emeklilik planınızı görmek için<br>bilgilerinizi doldurup hesaplayın.</p>
+                        </div>
+                    </div>
+                    <div id="retResults" class="hidden space-y-6">
+                        <!-- Özet Kartları -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="glass-card rounded-2xl p-5">
+                                <p class="text-xs text-gray-400">Emeklilikte Toplam Birikim</p>
+                                <p class="text-2xl font-bold text-green-400 mt-1" id="retTotal">-</p>
+                                <p class="text-xs text-gray-500 mt-1" id="retYears">-</p>
+                            </div>
+                            <div class="glass-card rounded-2xl p-5">
+                                <p class="text-xs text-gray-400">Tahmini Aylık Pasif Gelir</p>
+                                <p class="text-2xl font-bold text-blue-400 mt-1" id="retMonthlyIncome">-</p>
+                                <p class="text-xs mt-1" id="retTargetStatus">-</p>
+                            </div>
+                            <div class="glass-card rounded-2xl p-5">
+                                <p class="text-xs text-gray-400">Toplam Yatırdığınız</p>
+                                <p class="text-2xl font-bold text-purple-400 mt-1" id="retTotalInvested">-</p>
+                                <p class="text-xs text-gray-500 mt-1">Ana para toplamı</p>
+                            </div>
+                            <div class="glass-card rounded-2xl p-5">
+                                <p class="text-xs text-gray-400">Bileşik Faiz Kazancı</p>
+                                <p class="text-2xl font-bold text-orange-400 mt-1" id="retCompound">-</p>
+                                <p class="text-xs text-gray-500 mt-1">Faizin faizi etkisi</p>
+                            </div>
+                        </div>
+                        <!-- Projeksiyon Grafiği -->
+                        <div class="glass-card rounded-2xl p-6">
+                            <h3 class="text-md font-semibold mb-3"><i class="fas fa-chart-area text-green-400 mr-2"></i>Birikim Projeksiyonu</h3>
+                            <div class="chart-container" style="height:300px;">
+                                <canvas id="retChart"></canvas>
+                            </div>
+                        </div>
+                        <!-- Temettü Portföy Önerisi -->
+                        <div class="glass-card rounded-2xl p-6">
+                            <h3 class="text-md font-semibold mb-4"><i class="fas fa-hand-holding-usd text-yellow-400 mr-2"></i>Temettü Portföy Önerisi</h3>
+                            <p class="text-xs text-gray-400 mb-4">Hedef aylık pasif gelirinize ulaşmak için önerilen temettü hisseleri dağılımı:</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-sm">
+                                        <thead>
+                                            <tr class="text-gray-400 border-b border-gray-700">
+                                                <th class="text-left py-2 px-2">Hisse</th>
+                                                <th class="text-right py-2 px-2">Oran</th>
+                                                <th class="text-right py-2 px-2">Temettü</th>
+                                                <th class="text-right py-2 px-2">Tutar</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="divTable"></tbody>
+                                    </table>
+                                </div>
+                                <div class="chart-container" style="height:250px;">
+                                    <canvas id="divChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- API Settings Modal -->
+    <div id="apiModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-black/60" onclick="if(event.target===this)toggleApiModal()">
+        <div class="glass-card rounded-2xl p-6 max-w-md w-full mx-4 fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold"><i class="fas fa-key text-yellow-400 mr-2"></i>API Ayarları</h3>
+                <button onclick="toggleApiModal()" class="text-gray-400 hover:text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <p class="text-sm text-gray-400 mb-4">Canlı piyasa verileri için <b class="text-blue-400">Twelve Data</b> ücretsiz API anahtarınızı girin. Kayıt 10 saniye sürer, günde 800 ücretsiz istek hakkı verir.</p>
+            <div class="mb-4">
+                <label class="text-xs text-gray-400 mb-1 block">API Anahtarı</label>
+                <input type="text" id="apiKeyInput" placeholder="API anahtarınızı yapıştırın..." class="w-full px-3 py-2.5 rounded-lg text-sm font-mono">
+            </div>
+            <div class="flex gap-2 mb-4">
+                <button onclick="saveApiKey()" class="flex-1 py-2.5 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg text-sm font-medium transition-all">
+                    <i class="fas fa-save mr-1"></i> Kaydet
+                </button>
+                <a href="https://twelvedata.com/pricing" target="_blank" class="flex-1 py-2.5 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg text-sm font-medium transition-all text-center">
+                    <i class="fas fa-external-link-alt mr-1"></i> Ücretsiz Key Al
+                </a>
+            </div>
+            <div id="apiStatus" class="text-xs text-center"></div>
+            <div class="mt-4 bg-dark-700/50 rounded-lg p-3">
+                <p class="text-xs text-gray-500"><i class="fas fa-info-circle text-blue-400 mr-1"></i> Anahtarınız sadece tarayıcınızda saklanır. Ücretsiz plan: 800 istek/gün, 8 istek/dakika.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center py-6 text-gray-600 text-xs">
+        <p>Yatırım Asistanı Pro &copy; 2026 | Bu uygulama yatırım tavsiyesi niteliği taşımaz.</p>
+        <p class="mt-1">Canlı veriler Yahoo Finance üzerinden alınmaktadır. Bağlantı kurulamazsa simüle veri kullanılır.</p>
+    </footer>
+
+    <!-- Toast Container -->
+    <div id="toastContainer"></div>
+
+<script>
+// ============================================================
+// GLOBAL STATE
+// ============================================================
+let portfolio = JSON.parse(localStorage.getItem('portfolio') || '[]');
+let charts = {};
+
+// ============================================================
+// UTILITY FUNCTIONS
+// ============================================================
+function formatMoney(n, currency = '₺') {
+    if (isNaN(n)) return currency + '0';
+    const abs = Math.abs(n);
+    let str;
+    if (abs >= 1e9) str = (n/1e9).toFixed(2) + ' Milyar';
+    else if (abs >= 1e6) str = (n/1e6).toFixed(2) + ' Milyon';
+    else str = n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return currency + str;
+}
+
+function formatPct(n) {
+    const sign = n >= 0 ? '+' : '';
+    return sign + n.toFixed(2) + '%';
+}
+
+function hashCode(str) {
+    let hash = 5381;
+    for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) + hash) + str.charCodeAt(i);
+        hash = hash & hash;
+    }
+    return Math.abs(hash);
+}
+
+// Seeded random for consistent simulated data
+function seededRandom(seed) {
+    let s = seed;
+    return function() {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+    };
+}
+
+// ============================================================
+// DATE & TIME
+// ============================================================
+function updateClock() {
+    const now = new Date();
+    const opts = { weekday:'long', year:'numeric', month:'long', day:'numeric' };
+    document.getElementById('currentDate').textContent = now.toLocaleDateString('tr-TR', opts);
+    document.getElementById('currentTime').textContent = now.toLocaleTimeString('tr-TR');
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// ============================================================
+// TAB NAVIGATION
+// ============================================================
+function switchTab(tab) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('tab-active');
+        btn.classList.add('text-gray-400');
+    });
+    document.getElementById('tab-' + tab).classList.remove('hidden');
+    const activeBtn = document.querySelector(`[data-tab="${tab}"]`);
+    activeBtn.classList.add('tab-active');
+    activeBtn.classList.remove('text-gray-400');
+}
+
+// ============================================================
+// SIMULATED STOCK DATA
+// ============================================================
+const STOCKS = {
+    BIST: {
+        THYAO: { name: 'Türk Hava Yolları', base: 280 },
+        SISE: { name: 'Şişecam', base: 48 },
+        ASELS: { name: 'Aselsan', base: 58 },
+        TUPRS: { name: 'Tüpraş', base: 180 },
+        KCHOL: { name: 'Koç Holding', base: 175 },
+        EREGL: { name: 'Ereğli Demir Çelik', base: 52 },
+        SAHOL: { name: 'Sabancı Holding', base: 80 },
+        GARAN: { name: 'Garanti BBVA', base: 120 },
+        AKBNK: { name: 'Akbank', base: 58 },
+        BIMAS: { name: 'BİM Mağazalar', base: 400 },
+    },
+    US: {
+        AAPL: { name: 'Apple Inc.', base: 185 },
+        MSFT: { name: 'Microsoft', base: 420 },
+        GOOGL: { name: 'Alphabet', base: 155 },
+        AMZN: { name: 'Amazon', base: 185 },
+        TSLA: { name: 'Tesla', base: 250 },
+        NVDA: { name: 'NVIDIA', base: 820 },
+        META: { name: 'Meta Platforms', base: 510 },
+        JPM: { name: 'JPMorgan Chase', base: 195 },
+    },
+    EMTIA: {
+        XAU: { name: 'Altın (ons/$)', base: 2350 },
+        GALYUM: { name: 'Gram Altın (₺)', base: 2800 },
+    }
+};
+
+function generatePriceData(symbol, days = 200) {
+    const rng = seededRandom(hashCode(symbol + '2026'));
+    let base = 100;
+    for (const market of Object.values(STOCKS)) {
+        if (market[symbol]) { base = market[symbol].base; break; }
+    }
+    let prices = [base];
+    for (let i = 1; i < days; i++) {
+        const volatility = base > 500 ? 0.018 : 0.025;
+        const drift = 0.0002;
+        const change = (rng() - 0.48 + drift) * base * volatility;
+        const newPrice = Math.max(prices[i-1] + change, base * 0.4);
+        prices.push(parseFloat(newPrice.toFixed(2)));
+    }
+    return prices;
+}
+
+function generateOHLC(symbol, days = 200) {
+    const closes = generatePriceData(symbol, days);
+    const rng = seededRandom(hashCode(symbol + 'ohlc'));
+    return closes.map((c, i) => {
+        const spread = c * 0.02;
+        const high = c + rng() * spread;
+        const low = c - rng() * spread;
+        const open = i === 0 ? c : closes[i-1] + (rng() - 0.5) * spread * 0.5;
+        return { open: parseFloat(open.toFixed(2)), high: parseFloat(high.toFixed(2)), low: parseFloat(low.toFixed(2)), close: c };
+    });
+}
+
+function getDateLabels(days = 200) {
+    const labels = [];
+    const now = new Date();
+    for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(d.getDate() - i);
+        labels.push(d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' }));
+    }
+    return labels;
+}
+
+// ============================================================
+// LIVE DATA API (Twelve Data)
+// ============================================================
+const API_BASE = 'https://api.twelvedata.com';
+const dataCache = {};
+
+function getApiKey() { return localStorage.getItem('twelvedata_apikey') || ''; }
+
+function getCached(key, maxAgeMs = 5 * 60 * 1000) {
+    const item = dataCache[key];
+    if (item && Date.now() - item.time < maxAgeMs) return item.data;
+    return null;
+}
+function setCache(key, data) { dataCache[key] = { data, time: Date.now() }; }
+
+function getTwelveSymbol(symbol, market) {
+    if (symbol === 'XAU' || symbol === 'GALYUM') return 'XAU/USD';
+    return symbol;
+}
+
+// ============================================================
+// YAHOO FINANCE (Birincil veri kaynağı - multi-proxy fallback)
+// ============================================================
+function isBISTSymbol(market) {
+    return market === 'BIST';
+}
+
+// Yahoo Finance sembol formatı
+function getYahooSymbol(symbol, market) {
+    if (market === 'BIST') return symbol + '.IS';
+    if (symbol === 'XAU' || symbol === 'GALYUM') return 'GC=F'; // Gold futures
+    return symbol; // US hisseler direkt
+}
+
+// Local proxy üzerinden Yahoo Finance'e erişim (server.js)
+function yahooLocalUrl(yahooPath) {
+    return `/api/yahoo/${yahooPath}`;
+}
+
+async function fetchYahoo(yahooPath, timeoutMs = 12000) {
+    const res = await fetch(yahooLocalUrl(yahooPath), { signal: AbortSignal.timeout(timeoutMs) });
+    if (!res.ok) throw new Error(`Yahoo API hatası: ${res.status}`);
+    return await res.json();
+}
+
+async function fetchQuoteYahoo(symbol, market) {
+    const cacheKey = `yquote_${symbol}_${market}`;
+    const cached = getCached(cacheKey, 60000);
+    if (cached) return cached;
+
+    const ySymbol = getYahooSymbol(symbol, market);
+    const data = await fetchYahoo(`v8/finance/chart/${ySymbol}?interval=1d&range=2d`);
+    const meta = data?.chart?.result?.[0]?.meta;
+    if (!meta || !meta.regularMarketPrice) throw new Error('Yahoo verisi alınamadı: ' + symbol);
+
+    let price = meta.regularMarketPrice;
+    let currency = meta.currency || (market === 'BIST' ? 'TRY' : 'USD');
+
+    // Gram altın: USD/ons → TRY/gram (yaklaşık çevrim)
+    if (symbol === 'GALYUM') {
+        try {
+            const tryData = await fetchYahoo('v8/finance/chart/USDTRY=X?interval=1d&range=1d');
+            const tryRate = tryData?.chart?.result?.[0]?.meta?.regularMarketPrice || 36;
+            price = (price / 31.1035) * tryRate;
+            currency = 'TRY';
+        } catch(e) { /* fallback: ham USD fiyat */ }
+    }
+
+    const result = {
+        price,
+        change: price - (meta.chartPreviousClose || meta.previousClose || price),
+        changePct: ((price - (meta.chartPreviousClose || meta.previousClose || price)) / (meta.chartPreviousClose || meta.previousClose || 1)) * 100,
+        high: meta.regularMarketDayHigh || price,
+        low: meta.regularMarketDayLow || price,
+        prevClose: meta.chartPreviousClose || meta.previousClose || price,
+        name: meta.shortName || meta.longName || symbol,
+        currency
+    };
+    setCache(cacheKey, result);
+    return result;
+}
+
+async function fetchHistoryYahoo(symbol, market) {
+    const cacheKey = `yhist_${symbol}_${market}`;
+    const cached = getCached(cacheKey, 300000);
+    if (cached) return cached;
+
+    const ySymbol = getYahooSymbol(symbol, market);
+    const data = await fetchYahoo(`v8/finance/chart/${ySymbol}?interval=1d&range=1y`, 15000);
+    const result = data?.chart?.result?.[0];
+    if (!result || !result.indicators?.quote?.[0]?.close) throw new Error('Yahoo geçmiş veri alınamadı: ' + symbol);
+
+    const timestamps = result.timestamp || [];
+    const quote = result.indicators.quote[0];
+    const closes = quote.close || [];
+    const highs = quote.high || [];
+    const lows = quote.low || [];
+
+    const prices = [], dates = [], hArr = [], lArr = [];
+    for (let i = 0; i < timestamps.length; i++) {
+        if (closes[i] != null) {
+            prices.push(parseFloat(closes[i].toFixed(2)));
+            dates.push(new Date(timestamps[i] * 1000).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' }));
+            hArr.push(highs[i] != null ? parseFloat(highs[i].toFixed(2)) : closes[i]);
+            lArr.push(lows[i] != null ? parseFloat(lows[i].toFixed(2)) : closes[i]);
+        }
+    }
+
+    const histData = { prices, dates, highs: hArr, lows: lArr };
+    setCache(cacheKey, histData);
+    return histData;
+}
+
+function toggleApiModal() {
+    const modal = document.getElementById('apiModal');
+    modal.classList.toggle('hidden');
+    if (!modal.classList.contains('hidden')) {
+        document.getElementById('apiKeyInput').value = getApiKey();
+        updateApiStatus();
+    }
+}
+
+function saveApiKey() {
+    const key = document.getElementById('apiKeyInput').value.trim();
+    if (!key) { showToast('API anahtarı boş olamaz', 'warning'); return; }
+    localStorage.setItem('twelvedata_apikey', key);
+    // Clear cache so fresh data is fetched
+    Object.keys(dataCache).forEach(k => delete dataCache[k]);
+    updateApiStatus();
+    updateGearIcon();
+    showToast('API anahtarı kaydedildi! Artık canlı veri kullanılacak.', 'success');
+    toggleApiModal();
+    startAutoRefreshSystem(); // API key değişti, otomatik güncellemeyi başlat
+}
+
+async function updateApiStatus() {
+    const key = getApiKey();
+    const statusEl = document.getElementById('apiStatus');
+    if (!key) {
+        statusEl.innerHTML = '<span class="text-yellow-400"><i class="fas fa-exclamation-triangle mr-1"></i>API anahtarı girilmedi — simüle veri kullanılıyor</span>';
+        return;
+    }
+    statusEl.innerHTML = '<span class="text-blue-400"><i class="fas fa-spinner fa-spin mr-1"></i>Bağlantı test ediliyor...</span>';
+    try {
+        const r = await fetch(`${API_BASE}/api_usage?apikey=${key}`, { signal: AbortSignal.timeout(8000) });
+        const d = await r.json();
+        if (d.code && d.code !== 200) throw new Error(d.message);
+        const used = d.current_usage || 0;
+        const limit = d.plan_limit || 800;
+        statusEl.innerHTML = `<span class="text-green-400"><i class="fas fa-check-circle mr-1"></i>Bağlantı başarılı! Bugün: ${used}/${limit} istek kullanıldı</span>`;
+    } catch(e) {
+        statusEl.innerHTML = `<span class="text-red-400"><i class="fas fa-times-circle mr-1"></i>Hata: ${e.message}</span>`;
+    }
+}
+
+function updateGearIcon() {
+    const icon = document.getElementById('apiGearIcon');
+    icon.className = getApiKey() ? 'fas fa-cog text-green-400' : 'fas fa-cog text-yellow-400';
+}
+
+async function fetchQuote(symbol, market) {
+    // Yahoo Finance birincil kaynak (tüm piyasalar)
+    try {
+        return await fetchQuoteYahoo(symbol, market);
+    } catch(e) {
+        // Yahoo başarısız → Twelve Data fallback (BIST dışı, API key varsa)
+        if (!isBISTSymbol(market) && getApiKey()) {
+            const apiKey = getApiKey();
+            const tSymbol = getTwelveSymbol(symbol, market);
+            const cacheKey = `quote_${symbol}_${market}`;
+            const cached = getCached(cacheKey, 30000);
+            if (cached) return cached;
+            const res = await fetch(`${API_BASE}/quote?symbol=${encodeURIComponent(tSymbol)}&apikey=${apiKey}`, { signal: AbortSignal.timeout(10000) });
+            const data = await res.json();
+            if (data.code || data.status === 'error') throw new Error(data.message || 'API hatası');
+            let price = parseFloat(data.close);
+            if (isNaN(price)) throw new Error('Fiyat alınamadı: ' + symbol);
+            const result = { price, change: parseFloat(data.change) || 0, changePct: parseFloat(data.percent_change) || 0, high: parseFloat(data.high) || price, low: parseFloat(data.low) || price, prevClose: parseFloat(data.previous_close) || price, name: data.name || symbol, currency: data.currency || 'USD' };
+            setCache(cacheKey, result);
+            return result;
+        }
+        throw e;
+    }
+}
+
+async function fetchHistory(symbol, market) {
+    // Yahoo Finance birincil kaynak
+    try {
+        return await fetchHistoryYahoo(symbol, market);
+    } catch(e) {
+        // Yahoo başarısız → Twelve Data fallback (BIST dışı, API key varsa)
+        if (!isBISTSymbol(market) && getApiKey()) {
+            const apiKey = getApiKey();
+            const tSymbol = getTwelveSymbol(symbol, market);
+            const cacheKey = `history_${symbol}_${market}`;
+            const cached = getCached(cacheKey, 300000);
+            if (cached) return cached;
+            const res = await fetch(`${API_BASE}/time_series?symbol=${encodeURIComponent(tSymbol)}&interval=1day&outputsize=200&apikey=${apiKey}`, { signal: AbortSignal.timeout(15000) });
+            const data = await res.json();
+            if (data.code || data.status === 'error') throw new Error(data.message || 'Geçmiş veri alınamadı');
+            const values = (data.values || []).reverse();
+            const histData = { prices: values.map(v => parseFloat(v.close)), dates: values.map(v => new Date(v.datetime).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' })), highs: values.map(v => parseFloat(v.high)), lows: values.map(v => parseFloat(v.low)) };
+            setCache(cacheKey, histData);
+            return histData;
+        }
+        throw e;
+    }
+}
+
+async function fetchRSI(symbol, market, period = 14) {
+    const apiKey = getApiKey();
+    if (!apiKey) throw new Error('API anahtarı gerekli');
+    const cacheKey = `rsi_${symbol}_${market}_${period}`;
+    const cached = getCached(cacheKey, 300000);
+    if (cached) return cached;
+    const tSymbol = getTwelveSymbol(symbol, market);
+    const res = await fetch(`${API_BASE}/rsi?symbol=${encodeURIComponent(tSymbol)}&interval=1day&time_period=${period}&outputsize=200&apikey=${apiKey}`, { signal: AbortSignal.timeout(15000) });
+    const data = await res.json();
+    if (data.code || data.status === 'error') throw new Error(data.message || 'RSI verisi alınamadı');
+    const values = (data.values || []).reverse();
+    const result = { values: values.map(v => parseFloat(v.rsi)), dates: values.map(v => { const d = new Date(v.datetime); return d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' }); }) };
+    setCache(cacheKey, result);
+    return result;
+}
+
+async function fetchMACD(symbol, market) {
+    const apiKey = getApiKey();
+    if (!apiKey) throw new Error('API anahtarı gerekli');
+    const cacheKey = `macd_${symbol}_${market}`;
+    const cached = getCached(cacheKey, 300000);
+    if (cached) return cached;
+    const tSymbol = getTwelveSymbol(symbol, market);
+    const res = await fetch(`${API_BASE}/macd?symbol=${encodeURIComponent(tSymbol)}&interval=1day&fast_period=12&slow_period=26&signal_period=9&outputsize=200&apikey=${apiKey}`, { signal: AbortSignal.timeout(15000) });
+    const data = await res.json();
+    if (data.code || data.status === 'error') throw new Error(data.message || 'MACD verisi alınamadı');
+    const values = (data.values || []).reverse();
+    const result = {
+        macd: values.map(v => parseFloat(v.macd)),
+        signal: values.map(v => parseFloat(v.macd_signal)),
+        histogram: values.map(v => parseFloat(v.macd_hist)),
+        dates: values.map(v => { const d = new Date(v.datetime); return d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' }); })
+    };
+    setCache(cacheKey, result);
+    return result;
+}
+
+async function fetchSMA(symbol, market, period) {
+    const apiKey = getApiKey();
+    if (!apiKey) throw new Error('API anahtarı gerekli');
+    const cacheKey = `sma_${symbol}_${market}_${period}`;
+    const cached = getCached(cacheKey, 300000);
+    if (cached) return cached;
+    const tSymbol = getTwelveSymbol(symbol, market);
+    const res = await fetch(`${API_BASE}/sma?symbol=${encodeURIComponent(tSymbol)}&interval=1day&time_period=${period}&outputsize=200&apikey=${apiKey}`, { signal: AbortSignal.timeout(15000) });
+    const data = await res.json();
+    if (data.code || data.status === 'error') throw new Error(data.message || `SMA(${period}) verisi alınamadı`);
+    const values = (data.values || []).reverse();
+    const result = { values: values.map(v => parseFloat(v.sma)), dates: values.map(v => { const d = new Date(v.datetime); return d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' }); }) };
+    setCache(cacheKey, result);
+    return result;
+}
+
+function showToast(message, type = 'info') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.innerHTML = `<i class="fas fa-${type==='success'?'check-circle':type==='error'?'times-circle':type==='warning'?'exclamation-triangle':'info-circle'} mr-2"></i>${message}`;
+    container.appendChild(toast);
+    setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.3s'; setTimeout(() => toast.remove(), 300); }, 4000);
+}
+
+// ============================================================
+// TECHNICAL INDICATORS
+// ============================================================
+function calculateSMA(data, period) {
+    const result = [];
+    for (let i = 0; i < data.length; i++) {
+        if (i < period - 1) { result.push(null); continue; }
+        const slice = data.slice(i - period + 1, i + 1);
+        result.push(slice.reduce((a, b) => a + b, 0) / period);
+    }
+    return result;
+}
+
+function calculateEMA(data, period) {
+    const k = 2 / (period + 1);
+    const result = [data[0]];
+    for (let i = 1; i < data.length; i++) {
+        result.push(data[i] * k + result[i-1] * (1 - k));
+    }
+    return result;
+}
+
+function calculateRSI(data, period = 14) {
+    const result = new Array(data.length).fill(null);
+    if (data.length < period + 1) return result;
+    let gains = 0, losses = 0;
+    for (let i = 1; i <= period; i++) {
+        const change = data[i] - data[i-1];
+        if (change > 0) gains += change; else losses += Math.abs(change);
+    }
+    let avgGain = gains / period;
+    let avgLoss = losses / period;
+    result[period] = avgLoss === 0 ? 100 : 100 - (100 / (1 + avgGain / avgLoss));
+    for (let i = period + 1; i < data.length; i++) {
+        const change = data[i] - data[i-1];
+        avgGain = (avgGain * (period - 1) + (change > 0 ? change : 0)) / period;
+        avgLoss = (avgLoss * (period - 1) + (change < 0 ? Math.abs(change) : 0)) / period;
+        result[i] = avgLoss === 0 ? 100 : 100 - (100 / (1 + avgGain / avgLoss));
+    }
+    return result;
+}
+
+function calculateMACD(data) {
+    const ema12 = calculateEMA(data, 12);
+    const ema26 = calculateEMA(data, 26);
+    const macdLine = ema12.map((v, i) => v - ema26[i]);
+    const signalLine = calculateEMA(macdLine, 9);
+    const histogram = macdLine.map((v, i) => v - signalLine[i]);
+    return { macdLine, signalLine, histogram };
+}
+
+function getSignal(prices) {
+    return getSignalFromData(prices, null, null, null, null);
+}
+
+function getSignalFromData(prices, apiRSI, apiMACD, apiSMA50, apiSMA200) {
+    // API verisi varsa onu kullan, yoksa lokal hesapla
+    const rsiArr = apiRSI ? apiRSI.values : calculateRSI(prices);
+    const macd = apiMACD ? { macdLine: apiMACD.macd, signalLine: apiMACD.signal } : calculateMACD(prices);
+    const sma50Arr = apiSMA50 ? apiSMA50.values : calculateSMA(prices, 50);
+    const sma200Arr = apiSMA200 ? apiSMA200.values : calculateSMA(prices, 200);
+
+    const lastRSI = rsiArr[rsiArr.length - 1];
+    const lastMACD = macd.macdLine[macd.macdLine.length - 1];
+    const lastSignal = macd.signalLine[macd.signalLine.length - 1];
+    const lastSMA50 = sma50Arr[sma50Arr.length - 1];
+    const lastSMA200 = sma200Arr[sma200Arr.length - 1];
+
+    let score = 0;
+    if (lastRSI < 30) score += 2;
+    else if (lastRSI < 40) score += 1;
+    else if (lastRSI > 70) score -= 2;
+    else if (lastRSI > 60) score -= 1;
+    if (lastMACD > lastSignal) score += 1;
+    else score -= 1;
+    if (lastSMA50 && lastSMA200) {
+        if (lastSMA50 > lastSMA200) score += 1;
+        else score -= 1;
+    }
+    const lastPrice = prices[prices.length - 1];
+    if (lastSMA50 && lastPrice > lastSMA50) score += 0.5;
+    else score -= 0.5;
+
+    let signal, signalClass;
+    if (score >= 2) { signal = 'AL'; signalClass = 'signal-buy'; }
+    else if (score <= -2) { signal = 'SAT'; signalClass = 'signal-sell'; }
+    else { signal = 'BEKLE'; signalClass = 'signal-hold'; }
+
+    return { signal, signalClass, rsiValue: lastRSI, macdValue: lastMACD, macdSignalValue: lastSignal, sma50: lastSMA50, sma200: lastSMA200, score };
+}
+
+// ============================================================
+// PORTFOLIO MANAGEMENT
+// ============================================================
+function savePortfolio() {
+    localStorage.setItem('portfolio', JSON.stringify(portfolio));
+}
+
+function updateSymbolPlaceholder() {
+    const market = document.getElementById('addMarket').value;
+    const ph = { BIST: 'THYAO', NYSE: 'AAPL', NASDAQ: 'NVDA', EMTIA: 'XAU' };
+    document.getElementById('addSymbol').placeholder = ph[market] || 'SEMBOL';
+}
+
+async function addAsset() {
+    const market = document.getElementById('addMarket').value;
+    const symbol = document.getElementById('addSymbol').value.toUpperCase().trim();
+    const qty = parseFloat(document.getElementById('addQty').value);
+    const buyPrice = parseFloat(document.getElementById('addPrice').value);
+
+    if (!symbol || !qty || !buyPrice) {
+        alert('Lütfen sembol, adet ve alış fiyatı girin.');
+        return;
+    }
+
+    const btn = document.getElementById('addAssetBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Fiyat alınıyor...';
+
+    // Güncel fiyatı otomatik çek
+    let currentPrice = buyPrice; // fallback: alış fiyatı
+    try {
+        const quote = await fetchQuote(symbol, market);
+        currentPrice = parseFloat(quote.price.toFixed(2));
+    } catch(e) {
+        showToast(`${symbol} için canlı fiyat alınamadı, alış fiyatı kullanıldı`, 'warning');
+    }
+
+    portfolio.push({ market, symbol, qty, buyPrice, currentPrice, addedAt: new Date().toISOString() });
+    savePortfolio();
+    renderPortfolio();
+    startAutoRefreshSystem();
+
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-plus mr-1"></i> Ekle';
+
+    // Clear form
+    document.getElementById('addSymbol').value = '';
+    document.getElementById('addQty').value = '';
+    document.getElementById('addPrice').value = '';
+
+    showToast(`${symbol} portföye eklendi (${market === 'BIST' ? '₺' : '$'}${currentPrice})`, 'success');
+}
+
+function removeAsset(index) {
+    portfolio.splice(index, 1);
+    savePortfolio();
+    renderPortfolio();
+    startAutoRefreshSystem(); // Portföy değişti, aralığı yeniden hesapla
+}
+
+function getCurrencySymbol(market) {
+    if (market === 'NYSE' || market === 'NASDAQ') return '$';
+    if (market === 'EMTIA') return '$';
+    return '₺';
+}
+
+function renderPortfolio() {
+    const tbody = document.getElementById('portfolioTable');
+    const empty = document.getElementById('emptyPortfolio');
+
+    if (portfolio.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        document.getElementById('totalValue').textContent = '₺0';
+        document.getElementById('totalCost').textContent = '₺0';
+        document.getElementById('totalPnL').textContent = '₺0';
+        document.getElementById('totalPnL').className = 'text-2xl font-bold text-gray-400';
+        document.getElementById('totalPnLPct').textContent = '%0';
+        document.getElementById('totalPnLPct').className = 'text-xs mt-1 text-gray-500';
+        document.getElementById('assetCount').textContent = '0';
+        renderDistributionChart();
+        return;
+    }
+
+    empty.classList.add('hidden');
+    let totalValue = 0, totalCost = 0;
+    let rows = '';
+
+    portfolio.forEach((item, idx) => {
+        const value = item.qty * item.currentPrice;
+        const cost = item.qty * item.buyPrice;
+        const pnl = value - cost;
+        const pnlPct = ((item.currentPrice - item.buyPrice) / item.buyPrice) * 100;
+        totalValue += value;
+        totalCost += cost;
+        const cur = getCurrencySymbol(item.market);
+        const pnlColor = pnl >= 0 ? 'text-green-400' : 'text-red-400';
+        const pnlIcon = pnl >= 0 ? 'fa-arrow-up' : 'fa-arrow-down';
+
+        rows += `<tr class="border-b border-gray-800 hover:bg-dark-700/30 transition-colors">
+            <td class="py-3 px-2 font-semibold">${item.symbol}</td>
+            <td class="py-3 px-2"><span class="text-xs px-2 py-0.5 rounded-full bg-dark-600 text-gray-300">${item.market}</span></td>
+            <td class="py-3 px-2 text-right">${item.qty.toLocaleString('tr-TR')}</td>
+            <td class="py-3 px-2 text-right">${cur}${item.buyPrice.toLocaleString('tr-TR', {minimumFractionDigits:2})}</td>
+            <td class="py-3 px-2 text-right">${cur}${item.currentPrice.toLocaleString('tr-TR', {minimumFractionDigits:2})}</td>
+            <td class="py-3 px-2 text-right font-medium">${cur}${value.toLocaleString('tr-TR', {minimumFractionDigits:2})}</td>
+            <td class="py-3 px-2 text-right ${pnlColor} font-medium"><i class="fas ${pnlIcon} text-xs mr-1"></i>${cur}${Math.abs(pnl).toLocaleString('tr-TR', {minimumFractionDigits:2})}</td>
+            <td class="py-3 px-2 text-right ${pnlColor}">${formatPct(pnlPct)}</td>
+            <td class="py-3 px-2 text-center"><button onclick="removeAsset(${idx})" class="text-red-400 hover:text-red-300 transition-colors"><i class="fas fa-trash-alt text-sm"></i></button></td>
+        </tr>`;
+    });
+
+    tbody.innerHTML = rows;
+    const totalPnL = totalValue - totalCost;
+    const totalPnLPct = totalCost > 0 ? ((totalPnL / totalCost) * 100) : 0;
+
+    document.getElementById('totalValue').textContent = formatMoney(totalValue);
+    document.getElementById('totalCost').textContent = formatMoney(totalCost);
+    document.getElementById('totalPnL').textContent = formatMoney(totalPnL);
+    document.getElementById('totalPnL').className = `text-2xl font-bold ${totalPnL >= 0 ? 'text-green-400' : 'text-red-400'}`;
+    document.getElementById('totalPnLPct').textContent = formatPct(totalPnLPct);
+    document.getElementById('totalPnLPct').className = `text-xs mt-1 ${totalPnLPct >= 0 ? 'text-green-400' : 'text-red-400'}`;
+    document.getElementById('assetCount').textContent = portfolio.length;
+
+    renderDistributionChart();
+}
+
+function renderDistributionChart() {
+    const ctx = document.getElementById('distributionChart').getContext('2d');
+    if (charts.distribution) charts.distribution.destroy();
+
+    if (portfolio.length === 0) {
+        charts.distribution = new Chart(ctx, {
+            type: 'doughnut',
+            data: { labels: ['Boş'], datasets: [{ data: [1], backgroundColor: ['#1a2542'] }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+        document.getElementById('distributionLegend').innerHTML = '';
+        return;
+    }
+
+    const colors = ['#3b82f6','#8b5cf6','#10b981','#f59e0b','#ef4444','#ec4899','#06b6d4','#84cc16','#f97316','#6366f1'];
+    const labels = portfolio.map(p => p.symbol);
+    const values = portfolio.map(p => p.qty * p.currentPrice);
+
+    charts.distribution = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels,
+            datasets: [{ data: values, backgroundColor: colors.slice(0, portfolio.length), borderWidth: 0, hoverOffset: 8 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            cutout: '65%',
+            plugins: { legend: { display: false }, tooltip: {
+                callbacks: { label: (ctx) => `${ctx.label}: ${formatMoney(ctx.raw)}` }
+            }}
+        }
+    });
+
+    const total = values.reduce((a,b) => a+b, 0);
+    let legend = '';
+    labels.forEach((l, i) => {
+        const pct = total > 0 ? ((values[i] / total) * 100).toFixed(1) : 0;
+        legend += `<div class="flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2"><div class="w-2.5 h-2.5 rounded-full" style="background:${colors[i]}"></div><span class="text-gray-300">${l}</span></div>
+            <span class="text-gray-400">%${pct}</span></div>`;
+    });
+    document.getElementById('distributionLegend').innerHTML = legend;
+}
+
+// ============================================================
+// TECHNICAL ANALYSIS UI
+// ============================================================
+function updateTASymbols() {
+    const market = document.getElementById('taMarket').value;
+    const select = document.getElementById('taSymbol');
+    const stockList = STOCKS[market] || {};
+    select.innerHTML = '';
+    for (const [sym, info] of Object.entries(stockList)) {
+        const opt = document.createElement('option');
+        opt.value = sym;
+        opt.textContent = `${sym} - ${info.name}`;
+        select.appendChild(opt);
+    }
+}
+
+async function runAnalysis() {
+    const symbol = document.getElementById('taSymbol').value;
+    if (!symbol) return;
+
+    const market = document.getElementById('taMarket').value;
+    const info = STOCKS[market]?.[symbol] || { name: symbol };
+
+    // Show loading
+    document.getElementById('signalCard').classList.remove('hidden');
+    document.getElementById('taTitle').textContent = `${symbol} - ${info.name}`;
+    document.getElementById('taPrice').innerHTML = '<i class="fas fa-spinner fa-spin text-blue-400"></i> Canlı veriler yükleniyor...';
+
+    let prices, labels, isLive = false;
+    let apiRSI = null, apiMACD = null, apiSMA50 = null, apiSMA200 = null;
+
+    const delay = (ms) => new Promise(r => setTimeout(r, ms));
+
+    // API çağrılarını sırayla yap (rate limit: 8/dk koruması)
+    try {
+        const history = await fetchHistory(symbol, market);
+        prices = history.prices;
+        labels = history.dates;
+        isLive = true;
+    } catch(e) {
+        prices = generatePriceData(symbol);
+        labels = getDateLabels(prices.length);
+        isLive = false;
+    }
+
+    // BIST dışı hisseler için Twelve Data gösterge API'lerini kullan
+    // BIST hisseleri Yahoo'dan gelen fiyat verisiyle lokal hesaplanır
+    if (getApiKey() && !isBISTSymbol(market)) {
+        try { await delay(1000); apiRSI = await fetchRSI(symbol, market); } catch(e) {}
+        try { await delay(1000); apiMACD = await fetchMACD(symbol, market); } catch(e) {}
+        try { await delay(1000); apiSMA50 = await fetchSMA(symbol, market, 50); } catch(e) {}
+        try { await delay(1000); apiSMA200 = await fetchSMA(symbol, market, 200); } catch(e) {}
+    }
+    // Sinyal hesapla: API verisi varsa onu kullan, yoksa lokal hesapla
+    const sig = getSignalFromData(prices, apiRSI, apiMACD, apiSMA50, apiSMA200);
+
+    const lastPrice = prices[prices.length - 1];
+    const prevPrice = prices[prices.length - 2];
+    const dayChange = lastPrice - prevPrice;
+    const dayPct = (dayChange / prevPrice) * 100;
+    const cur = market === 'BIST' ? '₺' : '$';
+    document.getElementById('taPrice').innerHTML = `${cur}${lastPrice.toFixed(2)} <span class="${dayChange>=0?'text-green-400':'text-red-400'}">(${dayChange>=0?'+':''}${dayChange.toFixed(2)} / ${formatPct(dayPct)})</span>`;
+
+    // Show data source badge
+    const badge = document.getElementById('dataSourceBadge');
+    badge.classList.remove('hidden');
+    const liveIndicators = [apiRSI && 'RSI', apiMACD && 'MACD', (apiSMA50 || apiSMA200) && 'SMA'].filter(Boolean);
+    if (isLive && liveIndicators.length > 0) {
+        badge.innerHTML = `<span class="live-dot"></span> Canlı: Fiyat + ${liveIndicators.join(', ')}`;
+        badge.className = 'live-badge bg-green-500/20 text-green-400 mt-2 inline-flex';
+    } else if (isLive) {
+        badge.innerHTML = '<span class="live-dot"></span> Canlı Fiyat (göstergeler lokal)';
+        badge.className = 'live-badge bg-blue-500/20 text-blue-400 mt-2 inline-flex';
+    } else {
+        badge.innerHTML = '<i class="fas fa-database text-xs mr-1"></i> Simüle Veri';
+        badge.className = 'live-badge bg-yellow-500/20 text-yellow-400 mt-2 inline-flex';
+    }
+
+    const signalBadge = document.getElementById('signalBadge');
+    signalBadge.textContent = sig.signal;
+    signalBadge.className = `px-8 py-3 rounded-xl text-white font-bold text-xl ${sig.signalClass}`;
+
+    // RSI info
+    document.getElementById('taRSI').textContent = sig.rsiValue ? sig.rsiValue.toFixed(1) : '-';
+    document.getElementById('taRSI').className = `text-xl font-bold mt-1 ${sig.rsiValue < 30 ? 'text-green-400' : sig.rsiValue > 70 ? 'text-red-400' : 'text-yellow-400'}`;
+    document.getElementById('taRSIDesc').textContent = sig.rsiValue < 30 ? 'Aşırı satım - Alım fırsatı' : sig.rsiValue > 70 ? 'Aşırı alım - Dikkatli olun' : 'Nötr bölge';
+    document.getElementById('taRSIDesc').className = `text-xs mt-1 ${sig.rsiValue < 30 ? 'text-green-400' : sig.rsiValue > 70 ? 'text-red-400' : 'text-yellow-400'}`;
+
+    // MACD info
+    const macdDiff = sig.macdValue - sig.macdSignalValue;
+    document.getElementById('taMACD').textContent = sig.macdValue ? sig.macdValue.toFixed(3) : '-';
+    document.getElementById('taMACD').className = `text-xl font-bold mt-1 ${macdDiff > 0 ? 'text-green-400' : 'text-red-400'}`;
+    document.getElementById('taMACDDesc').textContent = macdDiff > 0 ? 'Yükseliş momentumu' : 'Düşüş momentumu';
+    document.getElementById('taMACDDesc').className = `text-xs mt-1 ${macdDiff > 0 ? 'text-green-400' : 'text-red-400'}`;
+
+    // MA info
+    if (sig.sma50 && sig.sma200) {
+        const maTrend = sig.sma50 > sig.sma200 ? 'Yükseliş' : 'Düşüş';
+        document.getElementById('taMATrend').textContent = maTrend;
+        document.getElementById('taMATrend').className = `text-xl font-bold mt-1 ${sig.sma50 > sig.sma200 ? 'text-green-400' : 'text-red-400'}`;
+        document.getElementById('taMADesc').textContent = sig.sma50 > sig.sma200 ? 'MA50 > MA200 (Altın Kesişim)' : 'MA50 < MA200 (Ölüm Kesişimi)';
+        document.getElementById('taMADesc').className = `text-xs mt-1 ${sig.sma50 > sig.sma200 ? 'text-green-400' : 'text-red-400'}`;
+    }
+
+    // Render Charts - API verisini tercih et, yoksa lokal hesapla
+    const rsiData = apiRSI ? apiRSI.values : calculateRSI(prices);
+    const macdData = apiMACD ? { macdLine: apiMACD.macd, signalLine: apiMACD.signal, histogram: apiMACD.histogram } : calculateMACD(prices);
+    const sma50Data = apiSMA50 ? apiSMA50.values : calculateSMA(prices, 50);
+    const sma200Data = apiSMA200 ? apiSMA200.values : calculateSMA(prices, 200);
+
+    renderPriceChart(prices, labels, symbol, sma50Data, sma200Data);
+    renderRSIChart(rsiData, labels);
+    renderMACDChart(macdData, labels);
+}
+
+function renderPriceChart(prices, labels, symbol, sma50, sma200) {
+    const ctx = document.getElementById('priceChart').getContext('2d');
+    if (charts.price) charts.price.destroy();
+
+    // sma50/sma200 artık parametre olarak geliyor (API veya lokal)
+    charts.price = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [
+                { label: 'Fiyat', data: prices, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.1)', fill: true, borderWidth: 2, pointRadius: 0, tension: 0.1 },
+                { label: 'MA50', data: sma50, borderColor: '#f59e0b', borderWidth: 1.5, pointRadius: 0, borderDash: [5,3], tension: 0.1 },
+                { label: 'MA200', data: sma200, borderColor: '#8b5cf6', borderWidth: 1.5, pointRadius: 0, borderDash: [8,4], tension: 0.1 }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' },
+            plugins: { legend: { labels: { color: '#9ca3af', usePointStyle: true, pointStyle: 'line', padding: 15 } }, tooltip: { backgroundColor: '#1e293b', borderColor: '#334155', borderWidth: 1 } },
+            scales: {
+                x: { ticks: { color: '#6b7280', maxTicksLimit: 8, font: { size: 10 } }, grid: { color: 'rgba(55,65,81,0.3)' } },
+                y: { ticks: { color: '#6b7280', font: { size: 10 } }, grid: { color: 'rgba(55,65,81,0.3)' } }
+            }
+        }
+    });
+}
+
+function renderRSIChart(rsiData, labels) {
+    const ctx = document.getElementById('rsiChart').getContext('2d');
+    if (charts.rsi) charts.rsi.destroy();
+
+    // rsiData artık parametre olarak geliyor (API veya lokal)
+    charts.rsi = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [
+                { label: 'RSI', data: rsiData, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', fill: true, borderWidth: 2, pointRadius: 0, tension: 0.1 },
+                { label: 'Aşırı Alım (70)', data: new Array(labels.length).fill(70), borderColor: '#ef4444', borderWidth: 1, borderDash: [5,5], pointRadius: 0 },
+                { label: 'Aşırı Satım (30)', data: new Array(labels.length).fill(30), borderColor: '#10b981', borderWidth: 1, borderDash: [5,5], pointRadius: 0 }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' },
+            plugins: { legend: { labels: { color: '#9ca3af', usePointStyle: true, pointStyle: 'line', padding: 15 } }, tooltip: { backgroundColor: '#1e293b', borderColor: '#334155', borderWidth: 1 } },
+            scales: {
+                x: { ticks: { color: '#6b7280', maxTicksLimit: 8, font: { size: 10 } }, grid: { color: 'rgba(55,65,81,0.3)' } },
+                y: { min: 0, max: 100, ticks: { color: '#6b7280', font: { size: 10 } }, grid: { color: 'rgba(55,65,81,0.3)' } }
+            }
+        }
+    });
+}
+
+function renderMACDChart(macdData, labels) {
+    const ctx = document.getElementById('macdChart').getContext('2d');
+    if (charts.macd) charts.macd.destroy();
+
+    // macdData artık parametre olarak geliyor: { macdLine, signalLine, histogram }
+    const histColors = macdData.histogram.map(v => v >= 0 ? 'rgba(16,185,129,0.7)' : 'rgba(239,68,68,0.7)');
+
+    charts.macd = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [
+                { type: 'bar', label: 'Histogram', data: macdData.histogram, backgroundColor: histColors, borderWidth: 0, barPercentage: 0.9 },
+                { type: 'line', label: 'MACD', data: macdData.macdLine, borderColor: '#3b82f6', borderWidth: 1.5, pointRadius: 0, tension: 0.1 },
+                { type: 'line', label: 'Sinyal', data: macdData.signalLine, borderColor: '#f59e0b', borderWidth: 1.5, pointRadius: 0, tension: 0.1, borderDash: [5,3] }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' },
+            plugins: { legend: { labels: { color: '#9ca3af', usePointStyle: true, padding: 15 } }, tooltip: { backgroundColor: '#1e293b', borderColor: '#334155', borderWidth: 1 } },
+            scales: {
+                x: { ticks: { color: '#6b7280', maxTicksLimit: 8, font: { size: 10 } }, grid: { color: 'rgba(55,65,81,0.3)' } },
+                y: { ticks: { color: '#6b7280', font: { size: 10 } }, grid: { color: 'rgba(55,65,81,0.3)' } }
+            }
+        }
+    });
+}
+
+// ============================================================
+// SUPPORT / RESISTANCE LEVELS
+// ============================================================
+function calculateLevels() {
+    const symbol = document.getElementById('sigSymbol').value.toUpperCase().trim();
+    const close = parseFloat(document.getElementById('sigClose').value);
+    const high = parseFloat(document.getElementById('sigHigh').value);
+    const low = parseFloat(document.getElementById('sigLow').value);
+
+    if (!symbol || !close || !high || !low) {
+        alert('Lütfen tüm fiyat bilgilerini girin.');
+        return;
+    }
+
+    // Pivot Point Calculation (Standard)
+    const pivot = (high + low + close) / 3;
+    const r1 = (2 * pivot) - low;
+    const r2 = pivot + (high - low);
+    const r3 = high + 2 * (pivot - low);
+    const s1 = (2 * pivot) - high;
+    const s2 = pivot - (high - low);
+    const s3 = low - 2 * (high - pivot);
+
+    // Fibonacci Levels
+    const range = high - low;
+    const fib382 = close - range * 0.382;
+    const fib500 = close - range * 0.500;
+    const fib618 = close - range * 0.618;
+
+    document.getElementById('levelsResult').classList.remove('hidden');
+    document.getElementById('levelsEmpty').classList.add('hidden');
+
+    // Render levels table
+    const levelsData = [
+        { label: 'Direnç 3 (R3)', value: r3, type: 'resistance', color: 'text-red-300' },
+        { label: 'Direnç 2 (R2)', value: r2, type: 'resistance', color: 'text-red-400' },
+        { label: 'Direnç 1 (R1)', value: r1, type: 'resistance', color: 'text-red-500' },
+        { label: 'Pivot Noktası', value: pivot, type: 'pivot', color: 'text-blue-400' },
+        { label: 'Destek 1 (S1)', value: s1, type: 'support', color: 'text-green-500' },
+        { label: 'Destek 2 (S2)', value: s2, type: 'support', color: 'text-green-400' },
+        { label: 'Destek 3 (S3)', value: s3, type: 'support', color: 'text-green-300' },
+    ];
+
+    let tableHTML = '';
+    levelsData.forEach(l => {
+        const bgClass = l.type === 'resistance' ? 'bg-red-500/10' : l.type === 'support' ? 'bg-green-500/10' : 'bg-blue-500/10';
+        const icon = l.type === 'resistance' ? 'fa-arrow-up' : l.type === 'support' ? 'fa-arrow-down' : 'fa-minus';
+        const diff = ((l.value - close) / close * 100);
+        const diffStr = (diff >= 0 ? '+' : '') + diff.toFixed(2) + '%';
+        tableHTML += `<div class="${bgClass} rounded-lg p-3 flex items-center justify-between">
+            <div class="flex items-center gap-2"><i class="fas ${icon} ${l.color} text-xs"></i><span class="text-sm ${l.color} font-medium">${l.label}</span></div>
+            <div class="text-right"><span class="font-bold text-white">${l.value.toFixed(2)}</span><span class="text-xs ${l.color} ml-2">${diffStr}</span></div>
+        </div>`;
+    });
+    document.getElementById('levelsTable').innerHTML = tableHTML;
+
+    // Render levels chart
+    renderLevelsChart(symbol, close, { r1, r2, r3, pivot, s1, s2, s3 });
+
+    // Strategy advice
+    let advice = '';
+    if (close > r1) {
+        advice += `<p><i class="fas fa-exclamation-triangle text-yellow-400 mr-2"></i><b>${symbol}</b> fiyatı R1 (${r1.toFixed(2)}) seviyesinin üzerinde. Güçlü yükseliş trendi mevcut. R2 (${r2.toFixed(2)}) test edilebilir.</p>`;
+        advice += `<p><i class="fas fa-hand-paper text-orange-400 mr-2"></i><b>Strateji:</b> Kar realizasyonu için R2 seviyesini takip edin. Stop-loss olarak Pivot (${pivot.toFixed(2)}) kullanılabilir.</p>`;
+    } else if (close < s1) {
+        advice += `<p><i class="fas fa-exclamation-triangle text-yellow-400 mr-2"></i><b>${symbol}</b> fiyatı S1 (${s1.toFixed(2)}) seviyesinin altında. Satış baskısı devam ediyor. S2 (${s2.toFixed(2)}) test edilebilir.</p>`;
+        advice += `<p><i class="fas fa-shopping-cart text-green-400 mr-2"></i><b>Strateji:</b> S2 (${s2.toFixed(2)}) seviyesinden alım fırsatı değerlendirilebilir. Stop-loss olarak S3 (${s3.toFixed(2)}) kullanılabilir.</p>`;
+    } else {
+        advice += `<p><i class="fas fa-info-circle text-blue-400 mr-2"></i><b>${symbol}</b> Pivot (${pivot.toFixed(2)}) etrafında denge bölgesinde. Kırılım yönü belirleyici olacak.</p>`;
+        advice += `<p><i class="fas fa-arrow-up text-green-400 mr-2"></i><b>Alım:</b> S1 (${s1.toFixed(2)}) seviyesinden alım, R1 (${r1.toFixed(2)}) hedefli.</p>`;
+        advice += `<p><i class="fas fa-arrow-down text-red-400 mr-2"></i><b>Satım:</b> R1 (${r1.toFixed(2)}) seviyesinden satış, Pivot hedefli.</p>`;
+    }
+    advice += `<p class="text-xs text-gray-500 mt-3"><i class="fas fa-info-circle mr-1"></i>Fibonacci Düzeltme: %38.2 = ${fib382.toFixed(2)} | %50 = ${fib500.toFixed(2)} | %61.8 = ${fib618.toFixed(2)}</p>`;
+    advice += `<p class="text-xs text-yellow-500 mt-2"><i class="fas fa-exclamation-circle mr-1"></i>Bu hesaplamalar bilgi amaçlıdır, yatırım tavsiyesi değildir.</p>`;
+    document.getElementById('strategyAdvice').innerHTML = advice;
+}
+
+function renderLevelsChart(symbol, close, levels) {
+    const ctx = document.getElementById('levelsChart').getContext('2d');
+    if (charts.levels) charts.levels.destroy();
+
+    const allValues = [levels.s3, levels.s2, levels.s1, levels.pivot, close, levels.r1, levels.r2, levels.r3];
+    const labels = ['S3','S2','S1','Pivot','Fiyat','R1','R2','R3'];
+    const colors = ['#6ee7b7','#34d399','#10b981','#3b82f6','#f59e0b','#ef4444','#f87171','#fca5a5'];
+
+    charts.levels = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [{
+                label: symbol,
+                data: allValues,
+                backgroundColor: colors,
+                borderWidth: 0,
+                borderRadius: 6,
+                barPercentage: 0.6
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#1e293b', borderColor: '#334155', borderWidth: 1,
+                    callbacks: { label: (ctx) => `${ctx.label}: ${ctx.raw.toFixed(2)}` }
+                }
+            },
+            scales: {
+                x: { ticks: { color: '#6b7280', font: { size: 10 } }, grid: { color: 'rgba(55,65,81,0.3)' } },
+                y: { ticks: { color: '#9ca3af', font: { size: 11, weight: 'bold' } }, grid: { display: false } }
+            }
+        }
+    });
+}
+
+// ============================================================
+// RETIREMENT PLANNER
+// ============================================================
+function calculateRetirement() {
+    const age = parseInt(document.getElementById('retAge').value);
+    const targetAge = parseInt(document.getElementById('retTargetAge').value);
+    const monthly = parseFloat(document.getElementById('retMonthly').value);
+    const targetIncome = parseFloat(document.getElementById('retTarget').value);
+    const currentSavings = parseFloat(document.getElementById('retCurrent').value) || 0;
+    const annualReturn = parseFloat(document.getElementById('retReturn').value) / 100;
+
+    if (targetAge <= age) {
+        alert('Hedef emeklilik yaşı mevcut yaşınızdan büyük olmalıdır.');
+        return;
+    }
+
+    const years = targetAge - age;
+    const monthlyRate = annualReturn / 12;
+    const totalMonths = years * 12;
+
+    // Future Value of annuity + current savings compound
+    const fvAnnuity = monthly * ((Math.pow(1 + monthlyRate, totalMonths) - 1) / monthlyRate);
+    const fvCurrent = currentSavings * Math.pow(1 + monthlyRate, totalMonths);
+    const totalFV = fvAnnuity + fvCurrent;
+    const totalInvested = (monthly * totalMonths) + currentSavings;
+    const compoundGain = totalFV - totalInvested;
+
+    // Estimated monthly income (4% rule adapted)
+    const safeWithdrawalRate = 0.04;
+    const estimatedAnnualIncome = totalFV * safeWithdrawalRate;
+    const estimatedMonthlyIncome = estimatedAnnualIncome / 12;
+
+    document.getElementById('retResultEmpty').classList.add('hidden');
+    document.getElementById('retResults').classList.remove('hidden');
+
+    document.getElementById('retTotal').textContent = formatMoney(totalFV);
+    document.getElementById('retYears').textContent = `${years} yılda (${age} → ${targetAge} yaş)`;
+    document.getElementById('retMonthlyIncome').textContent = formatMoney(estimatedMonthlyIncome);
+
+    if (estimatedMonthlyIncome >= targetIncome) {
+        document.getElementById('retTargetStatus').textContent = `Hedefinize ulaşıyorsunuz! (Hedef: ${formatMoney(targetIncome)})`;
+        document.getElementById('retTargetStatus').className = 'text-xs mt-1 text-green-400';
+    } else {
+        const deficit = targetIncome - estimatedMonthlyIncome;
+        document.getElementById('retTargetStatus').textContent = `Hedefe ${formatMoney(deficit)} eksik (Hedef: ${formatMoney(targetIncome)})`;
+        document.getElementById('retTargetStatus').className = 'text-xs mt-1 text-red-400';
+    }
+
+    document.getElementById('retTotalInvested').textContent = formatMoney(totalInvested);
+    document.getElementById('retCompound').textContent = formatMoney(compoundGain);
+
+    // Build projection data
+    renderRetirementChart(years, monthly, currentSavings, monthlyRate);
+    renderDividendPortfolio(totalFV, targetIncome);
+}
+
+function renderRetirementChart(years, monthly, currentSavings, monthlyRate) {
+    const ctx = document.getElementById('retChart').getContext('2d');
+    if (charts.retirement) charts.retirement.destroy();
+
+    const labels = [];
+    const investedData = [];
+    const totalData = [];
+
+    for (let y = 0; y <= years; y++) {
+        labels.push(`${y}. yıl`);
+        const months = y * 12;
+        const invested = (monthly * months) + currentSavings;
+        const fvAnnuity = monthly * ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate);
+        const fvCurrent = currentSavings * Math.pow(1 + monthlyRate, months);
+        investedData.push(invested);
+        totalData.push(fvAnnuity + fvCurrent);
+    }
+
+    charts.retirement = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [
+                { label: 'Toplam Birikim', data: totalData, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.15)', fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 },
+                { label: 'Yatırılan Tutar', data: investedData, borderColor: '#8b5cf6', backgroundColor: 'rgba(139,92,246,0.1)', fill: true, borderWidth: 2, pointRadius: 0, tension: 0.1 }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' },
+            plugins: {
+                legend: { labels: { color: '#9ca3af', usePointStyle: true, pointStyle: 'line', padding: 15 } },
+                tooltip: { backgroundColor: '#1e293b', borderColor: '#334155', borderWidth: 1,
+                    callbacks: { label: (ctx) => `${ctx.dataset.label}: ${formatMoney(ctx.raw)}` }
+                }
+            },
+            scales: {
+                x: { ticks: { color: '#6b7280', maxTicksLimit: 10, font: { size: 10 } }, grid: { color: 'rgba(55,65,81,0.3)' } },
+                y: { ticks: { color: '#6b7280', font: { size: 10 }, callback: (v) => formatMoney(v) }, grid: { color: 'rgba(55,65,81,0.3)' } }
+            }
+        }
+    });
+}
+
+function renderDividendPortfolio(totalFV, targetIncome) {
+    const dividendStocks = [
+        { symbol: 'EREGL', name: 'Ereğli Demir Çelik', yield: 8.5, pct: 20 },
+        { symbol: 'TUPRS', name: 'Tüpraş', yield: 7.2, pct: 15 },
+        { symbol: 'SAHOL', name: 'Sabancı Holding', yield: 5.8, pct: 15 },
+        { symbol: 'GARAN', name: 'Garanti BBVA', yield: 6.5, pct: 12 },
+        { symbol: 'THYAO', name: 'Türk Hava Yolları', yield: 4.2, pct: 10 },
+        { symbol: 'BIMAS', name: 'BİM Mağazalar', yield: 3.8, pct: 8 },
+        { symbol: 'AKBNK', name: 'Akbank', yield: 5.5, pct: 10 },
+        { symbol: 'KCHOL', name: 'Koç Holding', yield: 4.8, pct: 10 },
+    ];
+
+    let rows = '';
+    dividendStocks.forEach(s => {
+        const amount = totalFV * (s.pct / 100);
+        rows += `<tr class="border-b border-gray-800">
+            <td class="py-2 px-2"><span class="font-medium text-white">${s.symbol}</span><br><span class="text-xs text-gray-500">${s.name}</span></td>
+            <td class="py-2 px-2 text-right">%${s.pct}</td>
+            <td class="py-2 px-2 text-right text-green-400">%${s.yield}</td>
+            <td class="py-2 px-2 text-right">${formatMoney(amount)}</td>
+        </tr>`;
+    });
+    document.getElementById('divTable').innerHTML = rows;
+
+    // Dividend distribution chart
+    const ctx = document.getElementById('divChart').getContext('2d');
+    if (charts.dividend) charts.dividend.destroy();
+
+    const colors = ['#3b82f6','#8b5cf6','#10b981','#f59e0b','#ef4444','#ec4899','#06b6d4','#84cc16'];
+    charts.dividend = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: dividendStocks.map(s => s.symbol),
+            datasets: [{ data: dividendStocks.map(s => s.pct), backgroundColor: colors, borderWidth: 0, hoverOffset: 6 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false, cutout: '60%',
+            plugins: {
+                legend: { position: 'right', labels: { color: '#9ca3af', padding: 8, font: { size: 10 }, usePointStyle: true, pointStyle: 'circle' } },
+                tooltip: { callbacks: { label: (ctx) => `${ctx.label}: %${ctx.raw}` } }
+            }
+        }
+    });
+}
+
+// ============================================================
+// INITIALIZATION
+// ============================================================
+// ============================================================
+// AUTO-REFRESH (Otomatik, sabit aralıklı, kullanıcı müdahale edemez)
+// ============================================================
+let autoRefreshTimer = null;
+let nextRefreshAt = null;
+let countdownTimer = null;
+
+function getRefreshIntervalMs() {
+    // Local proxy kullanıyoruz, harici API limiti yok
+    // Sabit 2 dakika aralık (Yahoo ~15dk gecikmeli, daha sık gereksiz)
+    return 2 * 60 * 1000;
+}
+
+function updateStatusBar() {
+    const count = portfolio.length;
+    const intervalMs = getRefreshIntervalMs();
+    const intervalMin = Math.round(intervalMs / 60000);
+    const label = document.getElementById('refreshIntervalLabel');
+    const nextEl = document.getElementById('nextUpdateTime');
+
+    if (count === 0) {
+        label.textContent = 'Portföyde varlık yok';
+        label.className = 'text-sm text-gray-400';
+        nextEl.textContent = '';
+        return;
+    }
+    label.textContent = `Otomatik güncelleme: her ${intervalMin} dk | ${count} varlık (Yahoo Finance)`;
+    label.className = 'text-sm text-gray-300';
+}
+
+function updateCountdown() {
+    const nextEl = document.getElementById('nextUpdateTime');
+    if (!nextRefreshAt) { nextEl.textContent = ''; return; }
+    const remaining = Math.max(0, nextRefreshAt - Date.now());
+    const sec = Math.ceil(remaining / 1000);
+    if (sec > 60) {
+        nextEl.textContent = `Sonraki: ${Math.ceil(sec / 60)} dk`;
+    } else {
+        nextEl.textContent = `Sonraki: ${sec} sn`;
+    }
+}
+
+async function doAutoRefresh() {
+    if (portfolio.length === 0) return;
+
+    let updated = 0, failed = 0;
+    for (let i = 0; i < portfolio.length; i++) {
+        const item = portfolio[i];
+        try {
+            const quote = await fetchQuote(item.symbol, item.market);
+            item.currentPrice = parseFloat(quote.price.toFixed(2));
+            updated++;
+        } catch(e) { failed++; }
+        // Çağrılar arasında kısa bekleme (Yahoo'ya nazik ol)
+        if (i < portfolio.length - 1) await new Promise(r => setTimeout(r, 500));
+    }
+    savePortfolio();
+    renderPortfolio();
+
+    const now = new Date().toLocaleTimeString('tr-TR');
+    const lastEl = document.getElementById('lastUpdateTime');
+    lastEl.textContent = `Son: ${now} (${updated}/${portfolio.length})`;
+    lastEl.className = updated > 0 ? 'text-xs text-green-400' : 'text-xs text-red-400';
+}
+
+function startAutoRefreshSystem() {
+    // Eski timer'ları temizle
+    if (autoRefreshTimer) { clearInterval(autoRefreshTimer); autoRefreshTimer = null; }
+    if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+
+    updateStatusBar();
+
+    if (portfolio.length === 0) return;
+
+    const intervalMs = getRefreshIntervalMs();
+
+    // İlk güncellemeyi 3 saniye sonra yap
+    setTimeout(async () => {
+        await doAutoRefresh();
+        nextRefreshAt = Date.now() + intervalMs;
+    }, 3000);
+
+    nextRefreshAt = Date.now() + 3000;
+
+    // Sonraki güncellemeler sabit aralıkla
+    autoRefreshTimer = setInterval(async () => {
+        await doAutoRefresh();
+        nextRefreshAt = Date.now() + intervalMs;
+    }, intervalMs);
+
+    // Geri sayım göstergesi (her 5 saniyede güncelle)
+    countdownTimer = setInterval(updateCountdown, 5000);
+}
+
+// ============================================================
+// INITIALIZATION
+// ============================================================
+function init() {
+    updateTASymbols();
+    renderPortfolio();
+    updateGearIcon();
+
+    // Show API key prompt if not set
+    if (!getApiKey()) {
+        setTimeout(() => showToast('Canlı veri için sağ üstteki ⚙ ikonundan API anahtarınızı girin', 'info'), 1500);
+    }
+
+    // Load demo data if portfolio is empty
+    if (portfolio.length === 0) {
+        const demo = [
+            { market: 'BIST', symbol: 'THYAO', qty: 100, buyPrice: 265, currentPrice: 282, addedAt: new Date().toISOString() },
+            { market: 'BIST', symbol: 'ASELS', qty: 200, buyPrice: 52, currentPrice: 58.5, addedAt: new Date().toISOString() },
+            { market: 'BIST', symbol: 'EREGL', qty: 500, buyPrice: 48, currentPrice: 53.2, addedAt: new Date().toISOString() },
+            { market: 'NYSE', symbol: 'AAPL', qty: 10, buyPrice: 175, currentPrice: 188.5, addedAt: new Date().toISOString() },
+            { market: 'EMTIA', symbol: 'XAU', qty: 2, buyPrice: 2200, currentPrice: 2380, addedAt: new Date().toISOString() },
+        ];
+        portfolio = demo;
+        savePortfolio();
+        renderPortfolio();
+    }
+
+    // Otomatik güncelleme sistemini başlat
+    startAutoRefreshSystem();
+}
+
+init();
+
+// Service Worker registration
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
